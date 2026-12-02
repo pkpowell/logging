@@ -60,12 +60,23 @@ func logf(l slog.Level, format string, args ...any) {
 	_ = lg.Handler().Handle(ctx, r)
 }
 
+func logp(format string, args ...any) {
+	msg := format
+	if len(args) > 0 {
+		msg = fmt.Sprintf(format, args...)
+	}
+
+	slog.Info(msg)
+}
+
 func Infof(f string, a ...any)  { logf(slog.LevelInfo, f, a...) }
+func Plainf(f string, a ...any) { logp(f, a...) }
 func Warnf(f string, a ...any)  { logf(slog.LevelWarn, f, a...) }
 func Errorf(f string, a ...any) { logf(slog.LevelError, f, a...) }
 func Debugf(f string, a ...any) { logf(slog.LevelDebug, f, a...) }
 
-func Info(a ...string)  { logf(slog.LevelInfo, "%s", strings.Join(a, " ")) }
-func Warn(a ...string)  { logf(slog.LevelWarn, "%s", strings.Join(a, " ")) }
-func Error(a ...string) { logf(slog.LevelError, "%s", strings.Join(a, " ")) }
-func Debug(a ...string) { logf(slog.LevelDebug, "%s", strings.Join(a, " ")) }
+func Info(a ...string)         { logf(slog.LevelInfo, "%s", strings.Join(a, " ")) }
+func Plain(f string, a ...any) { logp(f, a...) }
+func Warn(a ...string)         { logf(slog.LevelWarn, "%s", strings.Join(a, " ")) }
+func Error(a ...string)        { logf(slog.LevelError, "%s", strings.Join(a, " ")) }
+func Debug(a ...string)        { logf(slog.LevelDebug, "%s", strings.Join(a, " ")) }

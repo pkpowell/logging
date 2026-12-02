@@ -66,7 +66,7 @@ func logp(format string, args ...any) {
 		msg = fmt.Sprintf(format, args...)
 	}
 
-	slog.Info(msg)
+	fmt.Fprintln(os.Stderr, msg)
 }
 
 func Infof(f string, a ...any)  { logf(slog.LevelInfo, f, a...) }

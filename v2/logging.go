@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/lmittmann/tint"
-	"github.com/mattn/go-isatty"
 )
 
 var level = new(slog.LevelVar) // INFO
@@ -18,13 +17,11 @@ var level = new(slog.LevelVar) // INFO
 type Options struct {
 	Verbose bool
 	JSON    bool
-	Colour  *bool // nil = auto-detect TTY
+	Colour  bool
 }
 
-// Works with defaults at import time, so early logging is safe.
 func init() { Configure(Options{}) }
 
-// Call again after parsing flags.
 func Configure(o Options) {
 	if o.Verbose {
 		level.Set(slog.LevelDebug)
@@ -36,14 +33,11 @@ func Configure(o Options) {
 			Level: level, AddSource: o.Verbose,
 		})
 	} else {
-		colour := isatty.IsTerminal(os.Stderr.Fd())
-		if o.Colour != nil {
-			colour = *o.Colour
-		}
+
 		h = tint.NewHandler(os.Stderr, &tint.Options{
 			Level:      level,
 			AddSource:  o.Verbose,
-			NoColor:    !colour,
+			NoColor:    !o.Colour,
 			TimeFormat: time.TimeOnly,
 		})
 	}

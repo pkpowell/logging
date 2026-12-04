@@ -39,6 +39,15 @@ func Configure(o Options) {
 			AddSource:  o.Verbose,
 			NoColor:    !o.Colour,
 			TimeFormat: time.TimeOnly,
+
+			ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+				if len(groups) == 0 && a.Key == slog.LevelKey {
+					if l, ok := a.Value.Any().(slog.Level); ok && l == slog.LevelDebug {
+						return tint.Attr(13, slog.String(a.Key, "DBG")) // magenta
+					}
+				}
+				return a
+			},
 		})
 	}
 	slog.SetDefault(slog.New(h))
@@ -69,14 +78,14 @@ func logp(format string, args ...any) {
 	fmt.Fprintln(os.Stderr, msg)
 }
 
-func Infof(f string, a ...any)  { logf(slog.LevelInfo, f, a...) }
 func Plainf(f string, a ...any) { logp(f, a...) }
+func Infof(f string, a ...any)  { logf(slog.LevelInfo, f, a...) }
 func Warnf(f string, a ...any)  { logf(slog.LevelWarn, f, a...) }
 func Errorf(f string, a ...any) { logf(slog.LevelError, f, a...) }
 func Debugf(f string, a ...any) { logf(slog.LevelDebug, f, a...) }
 
-func Info(a ...string)         { logf(slog.LevelInfo, "%s", strings.Join(a, " ")) }
 func Plain(f string, a ...any) { logp(f, a...) }
+func Info(a ...string)         { logf(slog.LevelInfo, "%s", strings.Join(a, " ")) }
 func Warn(a ...string)         { logf(slog.LevelWarn, "%s", strings.Join(a, " ")) }
 func Error(a ...string)        { logf(slog.LevelError, "%s", strings.Join(a, " ")) }
 func Debug(a ...string)        { logf(slog.LevelDebug, "%s", strings.Join(a, " ")) }

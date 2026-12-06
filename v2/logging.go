@@ -22,35 +22,70 @@ type Options struct {
 
 func init() { Configure(Options{}) }
 
+// func Configure(o Options) {
+// 	var showSource = false
+
+// 	if o.Verbose {
+// 		level.Set(slog.LevelDebug)
+// 		showSource = true
+// 	}
+
+// 	var h slog.Handler
+// 	if o.JSON {
+// 		h = slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{
+// 			Level: level, AddSource: o.Verbose,
+// 		})
+// 	} else {
+
+// 		h = tint.NewHandler(os.Stderr, &tint.Options{
+// 			Level:      level,
+// 			AddSource:  showSource,
+// 			NoColor:    !o.Colour,
+// 			TimeFormat: time.TimeOnly,
+
+// 			ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+// 				if len(groups) == 0 && a.Key == slog.LevelKey {
+// 					if l, ok := a.Value.Any().(slog.Level); ok && l == slog.LevelDebug {
+// 						return tint.Attr(13, slog.String(a.Key, "DBG")) // magenta
+// 					}
+// 				}
+// 				return a
+// 			},
+// 		})
+// 	}
+// 	slog.SetDefault(slog.New(h))
+// }
+//
+
 func Configure(o Options) {
+	minSource := slog.LevelError // non-verbose: errors only
 	if o.Verbose {
 		level.Set(slog.LevelDebug)
+		minSource = slog.LevelDebug // verbose: everything
 	}
 
 	var h slog.Handler
 	if o.JSON {
 		h = slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{
-			Level: level, AddSource: o.Verbose,
+			Level: level, AddSource: true,
 		})
 	} else {
-
 		h = tint.NewHandler(os.Stderr, &tint.Options{
 			Level:      level,
-			AddSource:  o.Verbose,
+			AddSource:  true,
 			NoColor:    !o.Colour,
 			TimeFormat: time.TimeOnly,
-
 			ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 				if len(groups) == 0 && a.Key == slog.LevelKey {
 					if l, ok := a.Value.Any().(slog.Level); ok && l == slog.LevelDebug {
-						return tint.Attr(13, slog.String(a.Key, "DBG")) // magenta
+						return tint.Attr(13, slog.String(a.Key, "DBG"))
 					}
 				}
 				return a
 			},
 		})
 	}
-	slog.SetDefault(slog.New(h))
+	slog.SetDefault(slog.New(sourceFilter{h, minSource}))
 }
 
 func logf(l slog.Level, format string, args ...any) {
@@ -60,7 +95,7 @@ func logf(l slog.Level, format string, args ...any) {
 		return
 	}
 	var pcs [1]uintptr
-	runtime.Callers(3, pcs[:]) // skip Callers, logf, and the wrapper
+	runtime.Callers(3, pcs[:])
 	msg := format
 	if len(args) > 0 {
 		msg = fmt.Sprintf(format, args...)
@@ -89,3 +124,23 @@ func Info(a ...string)         { logf(slog.LevelInfo, "%s", strings.Join(a, " ")
 func Warn(a ...string)         { logf(slog.LevelWarn, "%s", strings.Join(a, " ")) }
 func Error(a ...string)        { logf(slog.LevelError, "%s", strings.Join(a, " ")) }
 func Debug(a ...string)        { logf(slog.LevelDebug, "%s", strings.Join(a, " ")) }
+
+type sourceFilter struct {
+	slog.Handler
+	minLevel slog.Level // show source at or above this level
+}
+
+func (s sourceFilter) Handle(ctx context.Context, r slog.Record) error {
+	if r.Level < s.minLevel {
+		r.PC = 0
+	}
+	return s.Handler.Handle(ctx, r)
+}
+
+func (s sourceFilter) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return sourceFilter{s.Handler.WithAttrs(attrs), s.minLevel}
+}
+
+func (s sourceFilter) WithGroup(name string) slog.Handler {
+	return sourceFilter{s.Handler.WithGroup(name), s.minLevel}
+}
